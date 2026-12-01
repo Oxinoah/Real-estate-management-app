@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { AgentButton, AgentCard, AgentLoadState, AgentMessage, PropertyFilter, styles } from '../../components/agent/AgentUI';
 import { useAgentAction, useAgentResource } from '../../hooks/agent/useAgentResource';
 import { dateTime, money } from '../../utils/agent/rules';
+import RequestDiscussion from '../../components/RequestDiscussion';
 
 const KINDS = [
   { key: 'offers', label: 'Offers' },
@@ -93,5 +94,9 @@ function RequestCard({ row, kind, copy, service, onChanged }) {
       <AgentButton title="Cancel" disabled={action.busy} onPress={() => setDecision(null)} />
     </> : null}
     <AgentMessage error>{action.error}</AgentMessage>
+    {kind !== 'viewings' && service.loadMessages ? (
+      <RequestDiscussion service={service} kind={kind}
+        id={kind === 'offers' ? row.offer_id : row.application_id} hasAgent={!!row.properties.agent_id} />
+    ) : null}
   </AgentCard>;
 }

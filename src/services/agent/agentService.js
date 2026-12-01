@@ -1,4 +1,5 @@
 import { computeStats, validateProperty } from '../../utils/agent/rules.js';
+import { messageFunctions } from '../messages.js';
 
 // Agent data access. It uses the tables and security rules already in
 // supabase/schema_02_core_tables.sql (agents can read and manage properties,
@@ -46,6 +47,9 @@ export function createAgentService(client, agentId) {
 
   return {
     agentId,
+    role: 'agent',
+    // Discussion with the seller about an offer / application.
+    ...messageFunctions(client, agentId),
 
     async countAssigned() {
       const { count, error } = await client.from('properties')

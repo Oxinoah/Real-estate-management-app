@@ -1,4 +1,5 @@
 import { canDeleteProperty, isLocked, validateProperty } from '../../utils/agent/rules.js';
+import { messageFunctions } from '../messages.js';
 
 // Seller data access (Supabase). Uses the tables and security rules of
 // supabase/schema_02_core_tables.sql: a seller manages only the properties
@@ -10,7 +11,7 @@ import { canDeleteProperty, isLocked, validateProperty } from '../../utils/agent
 // The Supabase client is injected so this file can be tested without a network.
 
 const BUYER = 'buyer:profiles!buyer_id(full_name)';
-const PROPERTY = 'properties!inner(property_id,seller_id,title,location,transaction_type,status)';
+const PROPERTY = 'properties!inner(property_id,seller_id,agent_id,title,location,transaction_type,status)';
 
 // Sample photos (images "can be mocked" in the project brief).
 export const SAMPLE_PHOTOS = [
@@ -80,6 +81,8 @@ export function createSellerService(client, sellerId) {
   return {
     sellerId,
     role: 'seller',
+    // Discussion with the agent about an offer / application.
+    ...messageFunctions(client, sellerId),
 
     // Agents the seller can allocate to a listing, with how many listings each manages.
     async loadAgents() {
