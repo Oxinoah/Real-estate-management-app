@@ -1,4 +1,5 @@
 import { computeStats, validateProperty } from '../../utils/agent/rules.js';
+import { messageFunctions } from '../messages.js';
 
 // Agent data access. It uses the tables and security rules already in
 // supabase/schema_02_core_tables.sql (agents can read and manage properties,
@@ -46,6 +47,9 @@ export function createAgentService(client, agentId) {
 
   return {
     agentId,
+    role: 'agent',
+    // Discussion with the seller about an offer / application.
+    ...messageFunctions(client, agentId),
 
     async countAssigned() {
       const { count, error } = await client.from('properties')
@@ -84,21 +88,7 @@ export function createAgentService(client, agentId) {
       return computeStats(properties, offers);
     },
 
-    // An agent can take a listing on (or release it) so it shows in "My properties".
-    assign: (property, assigned) =>
-      updateProperty(property, { agent_id: assigned ? agentId : null }, 'Could not change the assignment.'),
-
-    // Takes on (or releases) several listings in one go. Only unassigned
-    // listings are taken, and only the agent's own ones are released, so a
-    // colleague's property is never taken over. Returns how many changed.
-    async assignMany(propertyIds, assigned) {
-      const ids = [...new Set(propertyIds)];
-      if (!ids.length) throw new Error('Select at least one property.');
-      let query = client.from('properties').update({ agent_id: assigned ? agentId : null }).in('property_id', ids);
-      query = assigned ? query.is('agent_id', null) : query.eq('agent_id', agentId);
-      const data = await run(query.select('property_id'), 'Could not change the assignment.');
-      return data?.length || 0;
-    },
+    // No assign / release: only the seller allocates an agent (teacher feedback).
 
     updateProperty(property, values) {
       const checked = validateProperty(values);

@@ -1,9 +1,6 @@
-// Offer rules shared by the app (the database enforces the same rule).
-export const MIN_OFFER_RATIO = 0.6; // an offer cannot be below 60% of the price
+import { MIN_OFFER_RATIO, minimumOffer } from './agent/rules.js';
 
-export function minimumOffer(price) {
-  return Math.ceil(Number(price) * MIN_OFFER_RATIO);
-}
+export { MIN_OFFER_RATIO, minimumOffer };
 
 // Returns an error message, or null when the amount is a valid offer.
 export function offerError(amount, property) {

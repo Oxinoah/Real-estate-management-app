@@ -1,31 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { colors } from '../theme';
-import { loadMessages, sendMessage } from '../services/offerMessages';
+import { supabase } from '../lib/supabase';
+import { messageFunctions } from '../services/messages';
 
 const ROLE = { buyer: 'Buyer', seller: 'Seller', agent: 'Agent' };
 const time = (v) => new Date(v).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
 
 // Conversation on one offer. Used by the Buyer, Seller and Agent screens:
-// <OfferThread offerId={offer.offer_id} userId={session.user.id} />
-export default function OfferThread({ offerId, userId }) {
+// <OfferThread kind="offers" id={offer.offer_id} userId={session.user.id} />
+// kind: 'offers' or 'applications'. Table request_messages (schema_06_feedback.sql).
+export default function OfferThread({ kind = 'offers', id, userId }) {
+  const { loadMessages, sendMessage } = messageFunctions(supabase, userId);
   const [messages, setMessages] = useState(null);
   const [text, setText] = useState('');
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
 
   const refresh = () =>
-    loadMessages(offerId).then(setMessages).catch((e) => setError(e.message));
+    loadMessages(kind, id).then(setMessages).catch((e) => setError(e.message));
 
   useEffect(() => {
     refresh();
-  }, [offerId]);
+  }, [kind, id]);
 
   async function send() {
     if (!text.trim() || sending) return;
     setSending(true);
     try {
-      await sendMessage(offerId, userId, text);
+      await sendMessage(kind, id, text);
       setText('');
       setError(null);
       await refresh();
@@ -37,7 +40,7 @@ export default function OfferThread({ offerId, userId }) {
 
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>Messages on this offer</Text>
+      <Text style={styles.title}>Discussion with the seller and the agent</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!messages ? <Text style={styles.muted}>Loading…</Text> : null}
       {messages && messages.length === 0 ? <Text style={styles.muted}>No messages yet.</Text> : null}

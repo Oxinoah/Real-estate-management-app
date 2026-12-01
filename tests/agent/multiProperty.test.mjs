@@ -65,18 +65,8 @@ test('the portfolio is loaded with the requests waiting on each property', async
   }
 });
 
-test("assigning several takes only unassigned listings; releasing only the agent's own", async () => {
-  const take = fakeClient({ data: [{ property_id: 1 }, { property_id: 2 }], error: null });
-  assert.equal(await createAgentService(take, 'a').assignMany([1, 2, 2], true), 2);
-  assert.ok(take.calls.some((c) => c[0] === 'update' && c[1].agent_id === 'a'));
-  assert.ok(take.calls.some((c) => c[0] === 'in' && c[1] === 'property_id' && c[2].length === 2));
-  assert.ok(take.calls.some((c) => c[0] === 'is' && c[1] === 'agent_id' && c[2] === null));
-
-  const release = fakeClient({ data: [{ property_id: 1 }], error: null });
-  assert.equal(await createAgentService(release, 'a').assignMany([1], false), 1);
-  assert.ok(release.calls.some((c) => c[0] === 'update' && c[1].agent_id === null));
-  assert.ok(release.calls.some((c) => c[0] === 'eq' && c[1] === 'agent_id' && c[2] === 'a'));
-
-  const none = fakeClient({ data: [], error: null });
-  await assert.rejects(createAgentService(none, 'a').assignMany([], true), /at least one/);
+test("an agent has no way to assign themselves a listing (only the seller allocates)", () => {
+  const service = createAgentService(fakeClient({ data: [], error: null }), 'a');
+  assert.equal(service.assign, undefined);
+  assert.equal(service.assignMany, undefined);
 });

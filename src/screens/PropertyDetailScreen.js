@@ -169,7 +169,7 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
               {mode === 'offer'
                 ? field(`Your offer (€) — minimum €${minimumOffer(property.price).toLocaleString('en-GB')} (60%)`, {
                     keyboardType: 'numeric',
-                    placeholder: 'e.g. 470000',
+                    placeholder: `e.g. ${Math.round(Number(property.price) * 0.95)}`,
                     value: amount,
                     onChangeText: setAmount,
                   })

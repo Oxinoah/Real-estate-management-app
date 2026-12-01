@@ -28,7 +28,7 @@ const SECTIONS = [
     select: 'offer_id, amount, status, created_at, properties(title, location)',
     idField: 'offer_id',
     withdrawable: true,
-    thread: true,
+    threadKind: 'offers',
     right: (r) => `€${Math.round(r.amount).toLocaleString('en-GB')}`,
     line: (r) => `${r.properties?.location} · ${date(r.created_at)}`,
   },
@@ -39,6 +39,7 @@ const SECTIONS = [
     select: 'application_id, move_in_date, notes, status, created_at, properties(title, location)',
     idField: 'application_id',
     withdrawable: true,
+    threadKind: 'applications',
     right: () => null,
     line: (r) => `Move-in ${date(r.move_in_date)} · sent ${date(r.created_at)}`,
   },
@@ -69,6 +70,7 @@ const SECTIONS = [
 export default function BuyerActivityScreen({ session, onTabChange }) {
   const [data, setData] = useState({});
   const [error, setError] = useState(null);
+  // "offers:12" or "rental_applications:12": offer and application ids can be equal.
   const [confirming, setConfirming] = useState(null);
   const [openThread, setOpenThread] = useState(null);
 
@@ -132,25 +134,25 @@ export default function BuyerActivityScreen({ session, onTabChange }) {
                       {s.right(r) ? <Text style={styles.rowTitle}>{s.right(r)}</Text> : null}
                       <Text style={styles.empty}>{s.status ? s.status(r) : STATUS[r.status] || r.status}</Text>
                       {s.withdrawable && r.status === 'pending' ? (
-                        confirming === r[s.idField] ? (
+                        confirming === `${s.key}:${r[s.idField]}` ? (
                           <TouchableOpacity onPress={() => withdraw(s, r[s.idField])}>
                             <Text style={styles.withdrawConfirm}>Confirm withdraw</Text>
                           </TouchableOpacity>
                         ) : (
-                          <TouchableOpacity onPress={() => setConfirming(r[s.idField])}>
+                          <TouchableOpacity onPress={() => setConfirming(`${s.key}:${r[s.idField]}`)}>
                             <Text style={styles.withdraw}>Withdraw</Text>
                           </TouchableOpacity>
                         )
                       ) : null}
-                      {s.thread ? (
-                        <TouchableOpacity onPress={() => setOpenThread(openThread === r[s.idField] ? null : r[s.idField])}>
-                          <Text style={styles.withdraw}>{openThread === r[s.idField] ? 'Hide messages' : 'Messages'}</Text>
+                      {s.threadKind ? (
+                        <TouchableOpacity onPress={() => setOpenThread(openThread === `${s.key}:${r[s.idField]}` ? null : `${s.key}:${r[s.idField]}`)}>
+                          <Text style={styles.withdraw}>{openThread === `${s.key}:${r[s.idField]}` ? 'Hide messages' : 'Messages'}</Text>
                         </TouchableOpacity>
                       ) : null}
                     </View>
-                    {s.thread && openThread === r[s.idField] ? (
+                    {s.threadKind && openThread === `${s.key}:${r[s.idField]}` ? (
                       <View style={{ width: '100%' }}>
-                        <OfferThread offerId={r[s.idField]} userId={session.user.id} />
+                        <OfferThread kind={s.threadKind} id={r[s.idField]} userId={session.user.id} />
                       </View>
                     ) : null}
                   </View>

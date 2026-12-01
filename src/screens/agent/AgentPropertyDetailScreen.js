@@ -69,7 +69,7 @@ export default function AgentPropertyDetailScreen({
               <View style={styles.row}><StatusBadge status={property.status} /></View>
               <Text style={styles.text}>{property.description || 'No description.'}</Text>
               <Text style={styles.muted}>Seller: {property.seller?.full_name || '—'}</Text>
-              <Text style={styles.muted}>{mine ? 'Assigned to you' : property.agent_id ? 'Assigned to another agent' : 'Not assigned to an agent'}</Text>
+              <Text style={styles.muted}>{mine ? 'Allocated to you by the seller' : property.agent_id ? 'Allocated to another agent' : 'No agent allocated yet (only the seller allocates an agent)'}</Text>
             </View>
 
             {onOpenRequests ? <WaitingCard property={property} onOpen={onOpenRequests} /> : null}
@@ -77,13 +77,11 @@ export default function AgentPropertyDetailScreen({
             {editing ? (
               <PropertyEditor key={property.property_id} property={property} service={service}
                 onCancel={() => setEditing(false)} onSaved={(message) => { setEditing(false); onChanged(message); }} />
+            ) : !mine ? (
+              <AgentMessage>
+                You can only manage the listings that a seller allocated to you. This one is read-only.
+              </AgentMessage>
             ) : <>
-              <AgentButton
-                title={mine ? 'Release this property' : 'Assign to me'}
-                disabled={action.busy}
-                onPress={() => action.run(() => service.assign(property, !mine),
-                  mine ? 'Property released.' : 'Property assigned to you.')}
-              />
               <AgentButton title="Edit listing" disabled={!canEditProperty(property) || action.busy} onPress={() => setEditing(true)} />
               {!canEditProperty(property) ? <AgentMessage>
                 The content cannot be edited once the property is under offer, sold or rented.
