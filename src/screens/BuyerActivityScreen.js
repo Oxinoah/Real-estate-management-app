@@ -67,6 +67,7 @@ const SECTIONS = [
 export default function BuyerActivityScreen({ session, onTabChange }) {
   const [data, setData] = useState({});
   const [error, setError] = useState(null);
+  // "offers:12" or "rental_applications:12": offer and application ids can be equal.
   const [confirming, setConfirming] = useState(null);
 
   // Delete of CRUD: the buyer withdraws an offer / application still pending.
@@ -129,12 +130,12 @@ export default function BuyerActivityScreen({ session, onTabChange }) {
                       {s.right(r) ? <Text style={styles.rowTitle}>{s.right(r)}</Text> : null}
                       <Text style={styles.empty}>{s.status ? s.status(r) : STATUS[r.status] || r.status}</Text>
                       {s.withdrawable && r.status === 'pending' ? (
-                        confirming === r[s.idField] ? (
+                        confirming === `${s.key}:${r[s.idField]}` ? (
                           <TouchableOpacity onPress={() => withdraw(s, r[s.idField])}>
                             <Text style={styles.withdrawConfirm}>Confirm withdraw</Text>
                           </TouchableOpacity>
                         ) : (
-                          <TouchableOpacity onPress={() => setConfirming(r[s.idField])}>
+                          <TouchableOpacity onPress={() => setConfirming(`${s.key}:${r[s.idField]}`)}>
                             <Text style={styles.withdraw}>Withdraw</Text>
                           </TouchableOpacity>
                         )
