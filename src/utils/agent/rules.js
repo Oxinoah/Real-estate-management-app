@@ -168,3 +168,11 @@ export function neighbours(ids, id) {
     next: index < ids.length - 1 ? ids[index + 1] : null,
   };
 }
+
+// Teacher feedback: an offer cannot be below 50% of the asking price
+// (also checked by the database, supabase/schema_06_feedback.sql).
+export const MIN_OFFER_RATIO = 0.5;
+
+export function minimumOffer(price) {
+  return Math.ceil(Number(price) * MIN_OFFER_RATIO);
+}

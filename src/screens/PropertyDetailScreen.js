@@ -5,6 +5,7 @@ import Photo from '../components/Photo';
 import StatusBadge from '../components/StatusBadge';
 import { colors } from '../theme';
 import { formatPrice, transactionLabel } from '../utils/format';
+import { minimumOffer } from '../utils/agent/rules';
 import { supabase } from '../lib/supabase';
 
 /**
@@ -43,6 +44,10 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
     if (mode === 'offer') {
       const value = Number(amount.replace(/[\s,]/g, ''));
       if (!value || value <= 0) return fail('Enter a valid offer amount.');
+      // An offer cannot be below 50% of the asking price.
+      if (value < minimumOffer(property.price)) {
+        return fail(`Your offer must be at least 50% of the price: €${minimumOffer(property.price).toLocaleString('en-GB')}.`);
+      }
       return ['offers', { ...base, amount: value }];
     }
     if (mode === 'rental') {
@@ -165,9 +170,9 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
                   })
                 : null}
               {mode === 'offer'
-                ? field('Your offer (€)', {
+                ? field(`Your offer (€) · minimum €${minimumOffer(property.price).toLocaleString('en-GB')}`, {
                     keyboardType: 'numeric',
-                    placeholder: 'e.g. 470000',
+                    placeholder: `e.g. ${Math.round(Number(property.price) * 0.95)}`,
                     value: amount,
                     onChangeText: setAmount,
                   })
