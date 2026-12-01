@@ -79,6 +79,24 @@ export function createSellerService(client, sellerId) {
 
   return {
     sellerId,
+    role: 'seller',
+
+    // Agents the seller can allocate to a listing, with how many listings each manages.
+    async loadAgents() {
+      const agents = await run(client.from('profiles').select('id,full_name')
+        .eq('role', 'agent').order('full_name'), 'Could not load the agents.');
+      const managed = await run(client.from('properties').select('agent_id')
+        .not('agent_id', 'is', null), 'Could not load the agents.');
+      return agents.map((a) => ({ ...a, listings: managed.filter((p) => p.agent_id === a.id).length }));
+    },
+
+    // Allocates an agent to the listing (agentId), or removes it (null).
+    allocateAgent(property, agentId) {
+      if (property.status === 'sold' || property.status === 'rented') {
+        return Promise.reject(new Error('A sold or rented listing is closed.'));
+      }
+      return updateRow(property, { agent_id: agentId }, agentId ? 'Could not allocate the agent.' : 'Could not remove the agent.');
+    },
 
     // "My properties", newest first, with photos and the number of pending requests.
     loadPortfolio() {
