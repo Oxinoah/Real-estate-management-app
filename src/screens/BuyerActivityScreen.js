@@ -4,6 +4,7 @@ import Screen from '../components/Screen';
 import TabBar, { BUYER_TABS } from '../components/TabBar';
 import { colors } from '../theme';
 import { supabase } from '../lib/supabase';
+import OfferThread from '../components/OfferThread';
 
 const STATUS = {
   pending: 'Pending',
@@ -27,6 +28,7 @@ const SECTIONS = [
     select: 'offer_id, amount, status, created_at, properties(title, location)',
     idField: 'offer_id',
     withdrawable: true,
+    thread: true,
     right: (r) => `€${Math.round(r.amount).toLocaleString('en-GB')}`,
     line: (r) => `${r.properties?.location} · ${date(r.created_at)}`,
   },
@@ -68,6 +70,7 @@ export default function BuyerActivityScreen({ session, onTabChange }) {
   const [data, setData] = useState({});
   const [error, setError] = useState(null);
   const [confirming, setConfirming] = useState(null);
+  const [openThread, setOpenThread] = useState(null);
 
   // Delete of CRUD: the buyer withdraws an offer / application still pending.
   const withdraw = async (s, id) => {
@@ -139,7 +142,17 @@ export default function BuyerActivityScreen({ session, onTabChange }) {
                           </TouchableOpacity>
                         )
                       ) : null}
+                      {s.thread ? (
+                        <TouchableOpacity onPress={() => setOpenThread(openThread === r[s.idField] ? null : r[s.idField])}>
+                          <Text style={styles.withdraw}>{openThread === r[s.idField] ? 'Hide messages' : 'Messages'}</Text>
+                        </TouchableOpacity>
+                      ) : null}
                     </View>
+                    {s.thread && openThread === r[s.idField] ? (
+                      <View style={{ width: '100%' }}>
+                        <OfferThread offerId={r[s.idField]} userId={session.user.id} />
+                      </View>
+                    ) : null}
                   </View>
                 ))
               )}
@@ -170,6 +183,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     paddingTop: 10,
     marginTop: 4,

@@ -5,6 +5,7 @@ import Photo from '../components/Photo';
 import StatusBadge from '../components/StatusBadge';
 import { colors } from '../theme';
 import { formatPrice, transactionLabel } from '../utils/format';
+import { offerError, minimumOffer } from '../utils/offers';
 import { supabase } from '../lib/supabase';
 
 /**
@@ -42,7 +43,8 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
     }
     if (mode === 'offer') {
       const value = Number(amount.replace(/[\s,]/g, ''));
-      if (!value || value <= 0) return fail('Enter a valid offer amount.');
+      const problem = offerError(value, property);
+      if (problem) return fail(problem);
       return ['offers', { ...base, amount: value }];
     }
     if (mode === 'rental') {
@@ -165,7 +167,7 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
                   })
                 : null}
               {mode === 'offer'
-                ? field('Your offer (€)', {
+                ? field(`Your offer (€) — minimum €${minimumOffer(property.price).toLocaleString('en-GB')} (60%)`, {
                     keyboardType: 'numeric',
                     placeholder: 'e.g. 470000',
                     value: amount,
