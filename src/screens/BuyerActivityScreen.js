@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import Screen from '../components/Screen';
 import TabBar, { BUYER_TABS } from '../components/TabBar';
 import { colors } from '../theme';
@@ -26,6 +26,7 @@ const SECTIONS = [
     empty: 'You have not made any offers yet.',
     select: 'offer_id, amount, status, created_at, properties(title, location)',
     idField: 'offer_id',
+    withdrawable: true,
     right: (r) => `€${Math.round(r.amount).toLocaleString('en-GB')}`,
     line: (r) => `${r.properties?.location} · ${date(r.created_at)}`,
   },
@@ -35,6 +36,7 @@ const SECTIONS = [
     empty: 'You have not applied for any rental yet.',
     select: 'application_id, move_in_date, notes, status, created_at, properties(title, location)',
     idField: 'application_id',
+    withdrawable: true,
     right: () => null,
     line: (r) => `Move-in ${date(r.move_in_date)} · sent ${date(r.created_at)}`,
   },
@@ -65,6 +67,23 @@ const SECTIONS = [
 export default function BuyerActivityScreen({ session, onTabChange }) {
   const [data, setData] = useState({});
   const [error, setError] = useState(null);
+  const [confirming, setConfirming] = useState(null);
+
+  // Delete of CRUD: the buyer withdraws an offer / application still pending.
+  const withdraw = async (s, id) => {
+    const { data: gone, error: err } = await supabase
+      .from(s.key)
+      .delete()
+      .eq(s.idField, id)
+      .select();
+    setConfirming(null);
+    if (err || !gone || gone.length === 0) {
+      setError(err ? err.message : 'This request was already answered and cannot be withdrawn.');
+      return;
+    }
+    setError(null);
+    setData((current) => ({ ...current, [s.key]: current[s.key].filter((r) => r[s.idField] !== id) }));
+  };
 
   useEffect(() => {
     SECTIONS.forEach((s) => {
@@ -109,6 +128,17 @@ export default function BuyerActivityScreen({ session, onTabChange }) {
                     <View style={{ alignItems: 'flex-end', gap: 2 }}>
                       {s.right(r) ? <Text style={styles.rowTitle}>{s.right(r)}</Text> : null}
                       <Text style={styles.empty}>{s.status ? s.status(r) : STATUS[r.status] || r.status}</Text>
+                      {s.withdrawable && r.status === 'pending' ? (
+                        confirming === r[s.idField] ? (
+                          <TouchableOpacity onPress={() => withdraw(s, r[s.idField])}>
+                            <Text style={styles.withdrawConfirm}>Confirm withdraw</Text>
+                          </TouchableOpacity>
+                        ) : (
+                          <TouchableOpacity onPress={() => setConfirming(r[s.idField])}>
+                            <Text style={styles.withdraw}>Withdraw</Text>
+                          </TouchableOpacity>
+                        )
+                      ) : null}
                     </View>
                   </View>
                 ))
@@ -124,6 +154,8 @@ export default function BuyerActivityScreen({ session, onTabChange }) {
 }
 
 const styles = StyleSheet.create({
+  withdraw: { fontSize: 12, fontWeight: '600', color: colors.muted, textDecorationLine: 'underline' },
+  withdrawConfirm: { fontSize: 12, fontWeight: '700', color: '#B3261E' },
   header: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16 },
   role: { fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: colors.muted },
   title: { fontSize: 19, fontWeight: '700', color: colors.text },
