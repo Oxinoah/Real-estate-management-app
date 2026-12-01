@@ -14,7 +14,12 @@ Three roles: **Buyer**, **Seller** and **Agent**.
       favourites, viewings, status history + security rules
    3. `supabase/schema_03_accept_rental.sql` — accepting a rental application
    4. `supabase/schema_04_lifecycle.sql` — listing lifecycle rules enforced by the database
-   5. optional sample data: `supabase/seed_properties.sql`, then `supabase/seed_images.sql`
+   5. `supabase/schema_05_withdraw.sql` — a buyer can withdraw a pending offer / application
+   6. `supabase/schema_06_feedback.sql` — offers ≥ 50% of the price, agent allocation, seller ↔ agent discussion
+   7. optional sample data: `supabase/seed_properties.sql`, then `supabase/seed_images.sql`
+   8. demo with several accounts per role: create them with **Sign up** (e.g. 3 Buyers, 2 Sellers,
+      2 Agents), then run `supabase/seed_demo.sql` (listings for every seller, agents allocated,
+      competing offers, applications, questions, a first seller ↔ agent message)
 4. `npx expo start`, then scan the QR code with Expo Go (phone and computer on the same Wi-Fi).
    Without an Expo account: `npx expo start --offline`.
 5. Tests (no network needed): `npm test`
@@ -32,6 +37,18 @@ e-mail first, then log in. The session is kept on the phone, so the app reopens 
 | Buyer | Browse · Favourites · My Activity · Profile | Search and filter (keyword / location, sale or rent, property type, price range), favourites, enquiries, viewing requests, offers (sale) and rental applications with move-in date and notes (active listings only), follow everything with its status in My Activity, pull to refresh |
 | Seller | Properties · Requests · Enquiries · Profile | My properties with status filter, create a listing (draft or published, sample photos), edit, delete (draft / active only), publish / withdraw, complete the sale or rental, "deal fell through", status history, accept / reject offers and rental applications, confirm / decline viewings, answer enquiries |
 | Agent | Properties · Enquiries · Requests · Stats | My / all properties with summary, search, status filter and requests to answer per listing, select several listings to take on or release them at once, previous / next between listings, requests and enquiries filtered by listing, take a listing on or release it, edit and change status, status history, answer enquiries, accept / reject offers, applications and viewings, statistics (active listings per seller, average sale price and rent, offers per property) — see `docs/agent/README.md` |
+
+## Teacher feedback (1 Dec)
+
+- **Several accounts per role**: `supabase/seed_demo.sql` makes all the Buyers, Sellers and Agents
+  interact (competing offers from several buyers, several sellers, several agents).
+- **Allocate an agent**: on the Seller's property screen, choose the agent who manages the listing
+  (with how many listings each agent already manages), change or remove it.
+- **An offer cannot be below 50% of the price**: checked in the Buyer's offer form and by the
+  database (trigger in `schema_06_feedback.sql`).
+- **Seller ↔ agent communication on offers**: each offer / rental application in the Requests tab
+  has a discussion between the seller and the agent (table `request_messages`; the buyer does not
+  see it).
 
 ## Listing lifecycle
 

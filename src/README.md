@@ -14,7 +14,8 @@ This folder is the app's `src`. In the full project (GitHub: `Oxinoah/Real-estat
 1. `npm install`
 2. `.env` with `SUPABASE_URL` and `SUPABASE_ANON_KEY`
 3. Run the SQL files of the `supabase/` folder once, in order (schema, 02 core tables,
-   03 accept rental, 04 lifecycle, 05 withdraw)
+   03 accept rental, 04 lifecycle, 05 withdraw, 06 feedback), then `seed_demo.sql` once several
+   accounts per role have been created with Sign up
 4. `npx expo start`, then scan the QR code with **Expo Go**
 5. Unit tests: `npm test`
 
@@ -23,9 +24,9 @@ This folder is the app's `src`. In the full project (GitHub: `Oxinoah/Real-estat
 | Folder | Content |
 |---|---|
 | `assets/` | images used by the app (logo) |
-| `components/` | shared UI: `Screen`, `TabBar`, `Photo`, `StatusBadge`, `agent/AgentUI` (buttons, cards, fields, filter chips) |
+| `components/` | shared UI: `Screen`, `TabBar`, `Photo`, `StatusBadge`, `RequestDiscussion` (seller ↔ agent messages), `agent/AgentUI` (buttons, cards, fields, filter chips) |
 | `screens/` | one file per screen: login, sign up, Buyer screens, `SellerHomeScreen` + `seller/`, `AgentHomeScreen` + `agent/` |
-| `services/` | database access per role (`seller/sellerService.js`, `agent/agentService.js`) — the Supabase client is passed in, so they can be tested without network |
+| `services/` | database access per role (`seller/sellerService.js`, `agent/agentService.js`) and the seller ↔ agent discussion (`messages.js`) — the Supabase client is passed in, so they can be tested without network |
 | `utils/` | `agent/rules.js` (listing lifecycle, validation, statistics, filters), `format.js` (prices, statuses) |
 | `hooks/` | loading / action state for the Agent and Seller screens |
 | `lib/` | Supabase client (`supabase.js`) and profile lookup after login (`profile.js`) |
@@ -50,6 +51,9 @@ This folder is the app's `src`. In the full project (GitHub: `Oxinoah/Real-estat
   every change is saved in the status history. Checked in the app (`utils/agent/rules.js`) and in
   the database (triggers in `supabase/schema_04_lifecycle.sql`).
 - **Advanced**: organisation of viewings (request, confirm / decline, follow-up).
+- **Teacher feedback**: several accounts per role in the demo data, the seller allocates an agent
+  to a listing, an offer cannot be below 50% of the asking price, and the seller and the agent
+  discuss each offer / application (`services/messages.js`, `components/RequestDiscussion.js`).
 
 ## References used during development
 
