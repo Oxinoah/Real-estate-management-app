@@ -88,7 +88,20 @@ export function createAgentService(client, agentId) {
       return computeStats(properties, offers);
     },
 
-    // No assign / release: only the seller allocates an agent (teacher feedback).
+    // The agent cannot allocate himself (only the seller does) but can ask the seller to.
+    async loadMyAssignmentRequest(propertyId) {
+      return run(client.from('agent_requests').select('request_id,status').eq('property_id', propertyId)
+        .eq('agent_id', agentId).eq('status', 'pending').maybeSingle(), 'Could not load your request.');
+    },
+    async requestAssignment(propertyId) {
+      const { error } = await client.from('agent_requests').insert({ property_id: propertyId, agent_id: agentId });
+      if (error) throw new Error(error.code === '42P01' ? 'Run supabase/schema_10_assignment_requests.sql first.' : 'Could not send the request.');
+      return true;
+    },
+    async cancelAssignmentRequest(requestId) {
+      await run(client.from('agent_requests').delete().eq('request_id', requestId), 'Could not withdraw the request.');
+      return true;
+    },
 
     updateProperty(property, values) {
       const checked = validateProperty(values);

@@ -69,7 +69,7 @@ export default function AgentPropertyDetailScreen({
               <View style={styles.row}><StatusBadge status={property.status} /></View>
               <Text style={styles.text}>{property.description || 'No description.'}</Text>
               <Text style={styles.muted}>Seller: {property.seller?.full_name || '—'}</Text>
-              <Text style={styles.muted}>{mine ? 'Allocated to you by the seller' : property.agent_id ? 'Allocated to another agent' : 'No agent allocated yet (only the seller allocates an agent)'}</Text>
+              <Text style={styles.muted}>{mine ? 'Allocated to you by the seller' : property.agent_id ? 'Allocated to another agent' : 'No agent allocated yet'}</Text>
             </View>
 
             {onOpenRequests ? <WaitingCard property={property} onOpen={onOpenRequests} /> : null}
@@ -78,9 +78,12 @@ export default function AgentPropertyDetailScreen({
               <PropertyEditor key={property.property_id} property={property} service={service}
                 onCancel={() => setEditing(false)} onSaved={(message) => { setEditing(false); onChanged(message); }} />
             ) : !mine ? (
-              <AgentMessage>
-                You can only manage the listings that a seller allocated to you. This one is read-only.
-              </AgentMessage>
+              <>
+                <AgentMessage>
+                  You can only manage the listings that a seller allocated to you. This one is read-only.
+                </AgentMessage>
+                {!property.agent_id && !['sold', 'rented'].includes(property.status) ? <AssignmentRequest service={service} propertyId={property.property_id} /> : null}
+              </>
             ) : <>
               <AgentButton title="Edit listing" disabled={!canEditProperty(property) || action.busy} onPress={() => setEditing(true)} />
               {!canEditProperty(property) ? <AgentMessage>
@@ -169,6 +172,22 @@ function PropertyEditor({ property, service, onSaved, onCancel }) {
       if (!checked.errors.length) action.run(() => service.updateProperty(property, checked.values), 'Listing saved.');
     }} />
     <AgentButton title="Cancel editing" disabled={action.busy} onPress={onCancel} />
+  </AgentCard>;
+}
+
+// An agent cannot allocate himself: he asks the seller, who accepts or declines.
+function AssignmentRequest({ service, propertyId }) {
+  const [rev, setRev] = useState(0);
+  const pending = useAgentResource(() => service.loadMyAssignmentRequest(propertyId), [service, propertyId, rev]);
+  const action = useAgentAction(() => setRev((n) => n + 1));
+  const request = pending.data;
+  return <AgentCard>
+    <Text style={styles.heading}>Manage this listing</Text>
+    <Text style={styles.text}>{request ? 'Your request is waiting for the seller\'s answer.' : 'Ask the seller to allocate this listing to you.'}</Text>
+    {request
+      ? <AgentButton title="Withdraw my request" disabled={action.busy} onPress={() => action.run(() => service.cancelAssignmentRequest(request.request_id), 'Request withdrawn.')} />
+      : <AgentButton title="Request to manage it" primary disabled={action.busy} onPress={() => action.run(() => service.requestAssignment(propertyId), 'Request sent to the seller.')} />}
+    <AgentMessage error>{action.error}</AgentMessage>
   </AgentCard>;
 }
 

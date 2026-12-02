@@ -93,6 +93,18 @@ export function createSellerService(client, sellerId) {
       return agents.map((a) => ({ ...a, listings: managed.filter((p) => p.agent_id === a.id).length }));
     },
 
+    // Agents asking to manage this listing.
+    loadAssignmentRequests(propertyId) {
+      return run(client.from('agent_requests').select('request_id,agent_id,agent:profiles!agent_id(full_name)')
+        .eq('property_id', propertyId).eq('status', 'pending').order('created_at'), 'Could not load the agent requests.');
+    },
+    async decideAssignmentRequest(property, request, accept) {
+      if (accept) await this.allocateAgent(property, request.agent_id);
+      await run(client.from('agent_requests').update({ status: accept ? 'accepted' : 'declined' })
+        .eq('request_id', request.request_id), 'Could not answer the request.');
+      return true;
+    },
+
     // Allocates an agent to the listing (agentId), or removes it (null).
     allocateAgent(property, agentId) {
       if (property.status === 'sold' || property.status === 'rented') {
