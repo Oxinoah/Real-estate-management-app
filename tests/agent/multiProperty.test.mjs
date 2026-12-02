@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterPortfolio, neighbours, pendingWork, portfolioSummary } from '../../src/utils/agent/rules.js';
+import { isPast, matchesRequestStatus, filterPortfolio, neighbours, pendingWork, portfolioSummary } from '../../src/utils/agent/rules.js';
 
 const flat = {
   property_id: 1, title: 'Canal flat', location: 'London W9', status: 'active', seller: { full_name: 'Sam' },
@@ -65,18 +65,26 @@ test('the portfolio is loaded with the requests waiting on each property', async
   }
 });
 
-test("assigning several takes only unassigned listings; releasing only the agent's own", async () => {
-  const take = fakeClient({ data: [{ property_id: 1 }, { property_id: 2 }], error: null });
-  assert.equal(await createAgentService(take, 'a').assignMany([1, 2, 2], true), 2);
-  assert.ok(take.calls.some((c) => c[0] === 'update' && c[1].agent_id === 'a'));
-  assert.ok(take.calls.some((c) => c[0] === 'in' && c[1] === 'property_id' && c[2].length === 2));
-  assert.ok(take.calls.some((c) => c[0] === 'is' && c[1] === 'agent_id' && c[2] === null));
+test("an agent has no way to assign themselves a listing (only the seller allocates)", () => {
+  const service = createAgentService(fakeClient({ data: [], error: null }), 'a');
+  assert.equal(service.assign, undefined);
+  assert.equal(service.assignMany, undefined);
+});
 
-  const release = fakeClient({ data: [{ property_id: 1 }], error: null });
-  assert.equal(await createAgentService(release, 'a').assignMany([1], false), 1);
-  assert.ok(release.calls.some((c) => c[0] === 'update' && c[1].agent_id === null));
-  assert.ok(release.calls.some((c) => c[0] === 'eq' && c[1] === 'agent_id' && c[2] === 'a'));
+test('requests can be filtered by status (offers, applications and viewings)', () => {
+  const rows = [{ status: 'pending' }, { status: 'requested' }, { status: 'accepted' }, { status: 'confirmed' }, { status: 'rejected' }, { status: 'declined' }];
+  assert.equal(rows.filter((r) => matchesRequestStatus(r, 'all')).length, 6);
+  assert.equal(rows.filter((r) => matchesRequestStatus(r, 'pending')).length, 2);
+  assert.equal(rows.filter((r) => matchesRequestStatus(r, 'accepted')).length, 2);
+  assert.equal(rows.filter((r) => matchesRequestStatus(r, 'rejected')).length, 2);
+});
 
-  const none = fakeClient({ data: [], error: null });
-  await assert.rejects(createAgentService(none, 'a').assignMany([], true), /at least one/);
+test('sold and rented listings leave the main list and move to Past', () => {
+  const sold = { ...flat, property_id: 9, status: 'sold' };
+  const rented = { ...flat, property_id: 10, status: 'rented' };
+  const all = [flat, sold, rented];
+  assert.deepEqual(filterPortfolio(all).map((p) => p.property_id), [1]);
+  assert.deepEqual(filterPortfolio(all, { status: 'past' }).map((p) => p.property_id), [9, 10]);
+  assert.equal(isPast(flat), false);
+  assert.equal(isPast(sold) && isPast(rented), true);
 });

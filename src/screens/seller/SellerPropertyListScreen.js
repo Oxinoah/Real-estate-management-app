@@ -8,15 +8,17 @@ import { colors } from '../../theme';
 import { formatPrice, statusLabel } from '../../utils/format';
 import { pendingCount } from '../../services/seller/sellerService';
 
-const FILTERS = ['all', 'draft', 'active', 'under_offer', 'sold', 'rented'];
+// "Past" = sold and rented listings, kept out of the main list.
+const FILTERS = ['all', 'draft', 'active', 'under_offer', 'past'];
+const isPast = (p) => p.status === 'sold' || p.status === 'rented';
 
 // Seller "Properties" tab ("My Properties" in the wireframe): the seller's
 // own listings from Supabase, a status filter and the "+ New Property" button.
-export default function SellerPropertyListScreen({ service, revision, onOpen, onCreate }) {
+export default function SellerPropertyListScreen({ service, revision, onOpen, onCreate, onOpenRequests }) {
   const resource = useAgentResource(() => service.loadPortfolio(), [service, revision]);
   const [filter, setFilter] = useState('all');
   const all = resource.data || [];
-  const shown = all.filter((p) => filter === 'all' || p.status === filter);
+  const shown = all.filter((p) => (filter === 'all' ? !isPast(p) : filter === 'past' ? isPast(p) : p.status === filter));
 
   return (
     <ScrollView contentContainerStyle={styles.list}>
@@ -27,11 +29,12 @@ export default function SellerPropertyListScreen({ service, revision, onOpen, on
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View style={styles.chips}>
           {FILTERS.map((f) => {
-            const count = f === 'all' ? all.length : all.filter((p) => p.status === f).length;
+            const count = f === 'all' ? all.filter((p) => !isPast(p)).length
+              : f === 'past' ? all.filter(isPast).length : all.filter((p) => p.status === f).length;
             return (
               <Pressable key={f} style={[styles.chip, filter === f && styles.chipActive]} onPress={() => setFilter(f)}>
                 <Text style={[styles.chipText, filter === f && styles.chipTextActive]}>
-                  {f === 'all' ? 'All' : statusLabel(f)} ({count})
+                  {f === 'all' ? 'All' : f === 'past' ? 'Past' : statusLabel(f)} ({count})
                 </Text>
               </Pressable>
             );
@@ -51,7 +54,13 @@ export default function SellerPropertyListScreen({ service, revision, onOpen, on
                 <Text style={styles.rowMeta}>{p.location} · {formatPrice(p)}</Text>
                 <View style={styles.rowFooter}>
                   <StatusBadge status={p.status} />
-                  {pending ? <Text style={styles.pending}>{pending} to answer</Text> : null}
+                  {pending ? (
+                    <Pressable onPress={() => (onOpenRequests
+                      ? onOpenRequests(p.property_id, (p.offers || []).some((r) => r.status === 'pending') ? 'offers' : 'applications')
+                      : onOpen(p.property_id))}>
+                      <Text style={styles.pending}>{pending} to answer ›</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               </View>
             </Pressable>

@@ -5,6 +5,7 @@ import Photo from '../components/Photo';
 import StatusBadge from '../components/StatusBadge';
 import { colors } from '../theme';
 import { formatPrice, transactionLabel } from '../utils/format';
+import { offerError, minimumOffer } from '../utils/offers';
 import { supabase } from '../lib/supabase';
 
 /**
@@ -42,7 +43,8 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
     }
     if (mode === 'offer') {
       const value = Number(amount.replace(/[\s,]/g, ''));
-      if (!value || value <= 0) return fail('Enter a valid offer amount.');
+      const problem = offerError(value, property);
+      if (problem) return fail(problem);
       return ['offers', { ...base, amount: value }];
     }
     if (mode === 'rental') {
@@ -81,10 +83,22 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
     const built = buildRow();
     if (!built) return;
     setSending(true);
+    // One pending request per property: wait for the answer or withdraw the old one.
+    if (built[0] === 'offers' || built[0] === 'rental_applications') {
+      const { count } = await supabase.from(built[0]).select('*', { count: 'exact', head: true })
+        .eq('property_id', property.property_id).eq('buyer_id', session.user.id).eq('status', 'pending');
+      if (count > 0) {
+        setSending(false);
+        setNotice('You already have a request in progress on this property. Wait for the answer, or withdraw it in My Activity before sending a new one.');
+        return;
+      }
+    }
     const { error } = await supabase.from(built[0]).insert(built[1]);
     setSending(false);
     if (error) {
-      setNotice(`Could not send: ${error.message}`);
+      setNotice(/row-level security/i.test(error.message)
+        ? 'This property is no longer open to requests (it is under offer, sold or rented).'
+        : `Could not send: ${error.message}`);
       return;
     }
     setNotice(SUCCESS[mode]);
@@ -165,9 +179,9 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
                   })
                 : null}
               {mode === 'offer'
-                ? field('Your offer (€)', {
+                ? field(`Your offer (€) — minimum €${minimumOffer(property.price).toLocaleString('en-GB')} (60%)`, {
                     keyboardType: 'numeric',
-                    placeholder: 'e.g. 470000',
+                    placeholder: `e.g. ${Math.round(Number(property.price) * 0.95)}`,
                     value: amount,
                     onChangeText: setAmount,
                   })
@@ -214,11 +228,13 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
           <Text style={styles.buttonText}>Request viewing</Text>
         </Pressable>
         <Pressable
-          style={[styles.button, styles.buttonFilled]}
+          style={[styles.button, styles.buttonFilled, property.status !== 'active' && { opacity: 0.5 }]}
+          disabled={property.status !== 'active'}
           onPress={() => open(isRent ? 'rental' : 'offer')}
         >
           <Text style={[styles.buttonText, styles.buttonTextFilled]}>
-            {isRent ? 'Apply to rent' : 'Make offer'}
+            {property.status !== 'active' ? (property.status === 'under_offer' ? 'Under offer' : 'Not available')
+              : isRent ? 'Apply to rent' : 'Make offer'}
           </Text>
         </Pressable>
       </View>

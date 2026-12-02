@@ -4,6 +4,7 @@ import Screen from '../components/Screen';
 import TabBar, { BUYER_TABS } from '../components/TabBar';
 import { colors } from '../theme';
 import { supabase } from '../lib/supabase';
+import OfferThread from '../components/OfferThread';
 
 const STATUS = {
   pending: 'Pending',
@@ -24,9 +25,10 @@ const SECTIONS = [
     key: 'offers',
     title: 'Offers',
     empty: 'You have not made any offers yet.',
-    select: 'offer_id, amount, status, created_at, properties(title, location)',
+    select: 'offer_id, amount, status, created_at, properties(title, location, agent_id)',
     idField: 'offer_id',
     withdrawable: true,
+    threadKind: 'offers',
     right: (r) => `€${Math.round(r.amount).toLocaleString('en-GB')}`,
     line: (r) => `${r.properties?.location} · ${date(r.created_at)}`,
   },
@@ -34,9 +36,10 @@ const SECTIONS = [
     key: 'rental_applications',
     title: 'Rental applications',
     empty: 'You have not applied for any rental yet.',
-    select: 'application_id, move_in_date, notes, status, created_at, properties(title, location)',
+    select: 'application_id, move_in_date, notes, status, created_at, properties(title, location, agent_id)',
     idField: 'application_id',
     withdrawable: true,
+    threadKind: 'applications',
     right: () => null,
     line: (r) => `Move-in ${date(r.move_in_date)} · sent ${date(r.created_at)}`,
   },
@@ -62,12 +65,41 @@ const SECTIONS = [
   },
 ];
 
+// Past: what the buyer bought or rented (accepted offer / application on a
+// listing that is now sold or rented), one line with the date.
+function PastSection({ userId }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    const load = (table, idField, label) => supabase.from(table)
+      .select(`${idField}, properties!inner(title, location, status, updated_at)`)
+      .eq('buyer_id', userId).eq('status', 'accepted').in('properties.status', ['sold', 'rented'])
+      .then(({ data }) => (data || []).map((r) => ({ id: `${table}:${r[idField]}`, label, ...r.properties })));
+    Promise.all([load('offers', 'offer_id', 'Bought'), load('rental_applications', 'application_id', 'Rented')])
+      .then(([a, b]) => setRows([...a, ...b].sort((x, y) => new Date(y.updated_at) - new Date(x.updated_at))))
+      .catch(() => setRows([]));
+  }, [userId]);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>Past</Text>
+      {!rows ? <Text style={styles.empty}>Loading…</Text>
+        : rows.length === 0 ? <Text style={styles.empty}>Nothing bought or rented yet.</Text>
+        : rows.map((r) => (
+          <Text key={r.id} style={styles.empty}>
+            {r.label} · {r.title} ({r.location}) · {date(r.updated_at)}
+          </Text>
+        ))}
+    </View>
+  );
+}
+
 // Buyer "My Activity" tab (component "Track My Activity"): everything the
 // buyer has sent, read from Supabase, with its current status.
 export default function BuyerActivityScreen({ session, onTabChange }) {
   const [data, setData] = useState({});
   const [error, setError] = useState(null);
+  // "offers:12" or "rental_applications:12": offer and application ids can be equal.
   const [confirming, setConfirming] = useState(null);
+  const [openThread, setOpenThread] = useState(null);
 
   // Delete of CRUD: the buyer withdraws an offer / application still pending.
   const withdraw = async (s, id) => {
@@ -129,23 +161,35 @@ export default function BuyerActivityScreen({ session, onTabChange }) {
                       {s.right(r) ? <Text style={styles.rowTitle}>{s.right(r)}</Text> : null}
                       <Text style={styles.empty}>{s.status ? s.status(r) : STATUS[r.status] || r.status}</Text>
                       {s.withdrawable && r.status === 'pending' ? (
-                        confirming === r[s.idField] ? (
+                        confirming === `${s.key}:${r[s.idField]}` ? (
                           <TouchableOpacity onPress={() => withdraw(s, r[s.idField])}>
                             <Text style={styles.withdrawConfirm}>Confirm withdraw</Text>
                           </TouchableOpacity>
                         ) : (
-                          <TouchableOpacity onPress={() => setConfirming(r[s.idField])}>
+                          <TouchableOpacity onPress={() => setConfirming(`${s.key}:${r[s.idField]}`)}>
                             <Text style={styles.withdraw}>Withdraw</Text>
                           </TouchableOpacity>
                         )
                       ) : null}
+                      {s.threadKind ? (
+                        <TouchableOpacity onPress={() => setOpenThread(openThread === `${s.key}:${r[s.idField]}` ? null : `${s.key}:${r[s.idField]}`)}>
+                          <Text style={styles.withdraw}>{openThread === `${s.key}:${r[s.idField]}` ? 'Hide messages' : 'Messages'}</Text>
+                        </TouchableOpacity>
+                      ) : null}
                     </View>
+                    {s.threadKind && openThread === `${s.key}:${r[s.idField]}` ? (
+                      <View style={{ width: '100%' }}>
+                        <OfferThread kind={s.threadKind} id={r[s.idField]} userId={session.user.id}
+                          who={r.properties?.agent_id ? 'agent' : 'seller'} />
+                      </View>
+                    ) : null}
                   </View>
                 ))
               )}
             </View>
           );
         })}
+        <PastSection userId={session.user.id} />
       </ScrollView>
 
       <TabBar tabs={BUYER_TABS} active="activity" onChange={onTabChange} />
@@ -170,6 +214,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     paddingTop: 10,
     marginTop: 4,

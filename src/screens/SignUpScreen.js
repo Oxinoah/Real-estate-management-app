@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
+  Image,
   TextInput,
   Pressable,
   ScrollView,
@@ -84,9 +85,8 @@ export default function SignUpScreen({ onLoggedIn, onBack }) {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <View style={styles.logo}>
-            <Text style={styles.logoText}>RE</Text>
-          </View>
+          {/* App logo, an image from src/assets */}
+          <Image source={require('../assets/logo.png')} style={styles.logo} accessibilityLabel="Real Estate app logo" />
           <Text style={styles.title}>Create an account</Text>
           <Text style={styles.subtitle}>Choose how you will use the app</Text>
         </View>
@@ -171,15 +171,7 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   header: { alignItems: 'center', gap: 10, marginBottom: 28 },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 6,
-    backgroundColor: '#1a1a1a',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoText: { color: '#fff', fontSize: 20, fontWeight: '700', letterSpacing: 1 },
+  logo: { width: 64, height: 64 },
   title: { fontSize: 20, fontWeight: '700', color: '#1a1a1a' },
   subtitle: { fontSize: 13, color: '#888' },
   form: { gap: 12 },

@@ -4,6 +4,7 @@ export const AGENT_TABS = [
   { key: 'enquiries', label: 'Enquiries' },
   { key: 'requests', label: 'Requests' },
   { key: 'stats', label: 'Stats' },
+  { key: 'profile', label: 'Profile' },
 ];
 
 // Content can be edited while the listing is still being prepared or live.
@@ -140,10 +141,15 @@ export function portfolioSummary(properties) {
 
 // Status filter + search (title, location or seller) + sort.
 // sort: 'recent' (newest first, as loaded) or 'attention' (most requests waiting first).
+// Sold and rented listings leave the common list and move to "Past".
+export const isPast = (property) => property.status === 'sold' || property.status === 'rented';
+
 export function filterPortfolio(properties, { status = 'all', search = '', sort = 'recent' } = {}) {
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = properties.filter((p) => {
-    if (status !== 'all' && p.status !== status) return false;
+    if (status === 'all') { if (isPast(p)) return false; }
+    else if (status === 'past') { if (!isPast(p)) return false; }
+    else if (p.status !== status) return false;
     const text = `${p.title} ${p.location} ${p.seller?.full_name || ''}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
@@ -167,4 +173,31 @@ export function neighbours(ids, id) {
     previous: index > 0 ? ids[index - 1] : null,
     next: index < ids.length - 1 ? ids[index + 1] : null,
   };
+}
+
+// Teacher feedback: an offer cannot be below 60% of the asking price
+// (also checked by the database, supabase/schema_06_feedback.sql).
+export const MIN_OFFER_RATIO = 0.6; // prof: an offer cannot be below 60% of the price
+
+export function minimumOffer(price) {
+  return Math.ceil(Number(price) * MIN_OFFER_RATIO);
+}
+
+// Requests tab filter by status. Offers / applications are pending, accepted or
+// rejected; viewings are requested, confirmed or declined (same three groups).
+export const REQUEST_STATUS_FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'pending', label: 'Pending' },
+  { key: 'accepted', label: 'Accepted' },
+  { key: 'rejected', label: 'Rejected' },
+];
+
+const STATUS_GROUP = {
+  pending: 'pending', requested: 'pending',
+  accepted: 'accepted', confirmed: 'accepted',
+  rejected: 'rejected', declined: 'rejected',
+};
+
+export function matchesRequestStatus(row, filter) {
+  return filter === 'all' || STATUS_GROUP[row.status] === filter;
 }

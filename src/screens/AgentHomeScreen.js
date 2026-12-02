@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import Screen from '../components/Screen';
 import TabBar from '../components/TabBar';
+import BuyerProfileScreen from './BuyerProfileScreen';
 import { colors } from '../theme';
 import { supabase } from '../lib/supabase';
 import { createAgentService } from '../services/agent/agentService';
@@ -60,6 +61,13 @@ export default function AgentHomeScreen({ session, onLogout }) {
     setTab(next);
   }
 
+  if (tab === 'profile') {
+    return (
+      <BuyerProfileScreen session={session} onLogout={onLogout} onTabChange={changeTab}
+        roleLabel="Agent" tabs={AGENT_TABS} />
+    );
+  }
+
   const common = { service, scope, revision, onChanged: changed };
   let content;
   if (propertyId != null) {
@@ -79,6 +87,7 @@ export default function AgentHomeScreen({ session, onLogout }) {
       <AgentPropertyListScreen
         {...common}
         onOpen={(id, ids) => { setNotice(null); setBrowsing(ids); setPropertyId(id); }}
+        onOpenRequests={(id, kind) => changeTab(kind === 'enquiries' ? 'enquiries' : 'requests', id, kind)}
       />
     );
   } else if (tab === 'enquiries') {

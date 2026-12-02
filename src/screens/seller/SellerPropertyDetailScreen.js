@@ -59,10 +59,9 @@ export default function SellerPropertyDetailScreen({ service, propertyId, revisi
               <Text style={localStyles.price}>{formatPrice(property)}</Text>
               <View style={styles.row}><StatusBadge status={property.status} /></View>
               <Text style={styles.text}>{property.description || 'No description.'}</Text>
-              <Text style={styles.muted}>
-                Agent: {property.agent?.full_name || 'none yet (an agent can take this listing on)'}
-              </Text>
             </View>
+
+            <AllocateAgent service={service} property={property} disabled={final} onChanged={onChanged} />
 
             <AgentButton title="Edit listing" disabled={final || action.busy} onPress={() => onEdit(property, images)} />
             {property.status === 'under_offer' ? (
@@ -110,6 +109,41 @@ export default function SellerPropertyDetailScreen({ service, propertyId, revisi
       </View>
     </ScrollView>
   );
+}
+
+// "Allocate an agent" (teacher feedback): the seller chooses which agent
+// manages the listing on their behalf, changes it, or removes it.
+function AllocateAgent({ service, property, disabled, onChanged }) {
+  const [open, setOpen] = useState(false);
+  const agents = useAgentResource(() => (open ? service.loadAgents() : Promise.resolve([])), [service, open]);
+  const action = useAgentAction(onChanged);
+  const current = property.agent?.full_name;
+
+  async function allocate(agent) {
+    const done = await action.run(() => service.allocateAgent(property, agent ? agent.id : null),
+      agent ? `${agent.full_name} now manages this listing.` : 'Agent removed from this listing.');
+    if (done) setOpen(false);
+  }
+
+  return <AgentCard>
+    <Text style={styles.heading}>Agent</Text>
+    <Text style={styles.text}>{current ? `${current} manages this listing for you.` : 'No agent allocated yet.'}</Text>
+    {!disabled ? (
+      <AgentButton title={open ? 'Close' : current ? 'Change agent' : 'Allocate an agent'}
+        primary={!current && !open} disabled={action.busy} onPress={() => setOpen(!open)} />
+    ) : null}
+    {open ? (
+      <AgentLoadState resource={agents} empty="There is no agent account yet.">
+        {(agents.data || []).map((agent) => (
+          <AgentButton key={agent.id}
+            title={`${agent.full_name} · ${agent.listings} listing${agent.listings === 1 ? '' : 's'}${agent.id === property.agent_id ? ' (current)' : ''}`}
+            disabled={action.busy || agent.id === property.agent_id} onPress={() => allocate(agent)} />
+        ))}
+        {current ? <AgentButton title="Remove the agent" disabled={action.busy} onPress={() => allocate(null)} /> : null}
+      </AgentLoadState>
+    ) : null}
+    <AgentMessage error>{action.error}</AgentMessage>
+  </AgentCard>;
 }
 
 const localStyles = StyleSheet.create({
