@@ -141,10 +141,15 @@ export function portfolioSummary(properties) {
 
 // Status filter + search (title, location or seller) + sort.
 // sort: 'recent' (newest first, as loaded) or 'attention' (most requests waiting first).
+// Sold and rented listings leave the common list and move to "Past".
+export const isPast = (property) => property.status === 'sold' || property.status === 'rented';
+
 export function filterPortfolio(properties, { status = 'all', search = '', sort = 'recent' } = {}) {
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = properties.filter((p) => {
-    if (status !== 'all' && p.status !== status) return false;
+    if (status === 'all') { if (isPast(p)) return false; }
+    else if (status === 'past') { if (!isPast(p)) return false; }
+    else if (p.status !== status) return false;
     const text = `${p.title} ${p.location} ${p.seller?.full_name || ''}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });

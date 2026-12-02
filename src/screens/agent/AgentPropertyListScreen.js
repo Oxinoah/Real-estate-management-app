@@ -6,9 +6,10 @@ import { AgentButton, AgentLoadState, AgentMessage, styles as ui } from '../../c
 import { useAgentAction, useAgentResource } from '../../hooks/agent/useAgentResource';
 import { colors } from '../../theme';
 import { formatPrice, statusLabel } from '../../utils/format';
-import { filterPortfolio, pendingWork, portfolioSummary } from '../../utils/agent/rules';
+import { filterPortfolio, isPast, pendingWork, portfolioSummary } from '../../utils/agent/rules';
 
-const STATUSES = ['all', 'draft', 'active', 'under_offer', 'sold', 'rented'];
+// "Past" = sold and rented listings, kept out of the main list.
+const STATUSES = ['all', 'draft', 'active', 'under_offer', 'past'];
 const SORTS = [
   { key: 'recent', label: 'Newest' },
   { key: 'attention', label: 'Needs an answer' },
@@ -26,7 +27,8 @@ export default function AgentPropertyListScreen({ service, scope, revision, onOp
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('recent');
 
-  const all = resource.data || [];
+  // "All properties": sold / rented listings of other agents are not shown.
+  const all = (resource.data || []).filter((p) => scope !== 'all' || !isPast(p) || p.agent_id === service.agentId);
   const shown = filterPortfolio(all, { status, search, sort });
   const ids = shown.map((p) => p.property_id);
   const summary = portfolioSummary(all);
@@ -64,11 +66,12 @@ export default function AgentPropertyListScreen({ service, scope, revision, onOp
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={styles.chips}>
             {STATUSES.map((s) => {
-              const count = s === 'all' ? all.length : summary.byStatus[s];
+              const count = s === 'all' ? all.filter((p) => !isPast(p)).length
+                : s === 'past' ? all.filter(isPast).length : summary.byStatus[s];
               return (
                 <Pressable key={s} style={[styles.chip, status === s && styles.chipActive]} onPress={() => setStatus(s)}>
                   <Text style={[styles.chipText, status === s && styles.chipTextActive]}>
-                    {s === 'all' ? 'All' : statusLabel(s)} ({count})
+                    {s === 'all' ? 'All' : s === 'past' ? 'Past' : statusLabel(s)} ({count})
                   </Text>
                 </Pressable>
               );

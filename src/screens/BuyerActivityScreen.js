@@ -65,6 +65,33 @@ const SECTIONS = [
   },
 ];
 
+// Past: what the buyer bought or rented (accepted offer / application on a
+// listing that is now sold or rented), one line with the date.
+function PastSection({ userId }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    const load = (table, idField, label) => supabase.from(table)
+      .select(`${idField}, properties!inner(title, location, status, updated_at)`)
+      .eq('buyer_id', userId).eq('status', 'accepted').in('properties.status', ['sold', 'rented'])
+      .then(({ data }) => (data || []).map((r) => ({ id: `${table}:${r[idField]}`, label, ...r.properties })));
+    Promise.all([load('offers', 'offer_id', 'Bought'), load('rental_applications', 'application_id', 'Rented')])
+      .then(([a, b]) => setRows([...a, ...b].sort((x, y) => new Date(y.updated_at) - new Date(x.updated_at))))
+      .catch(() => setRows([]));
+  }, [userId]);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>Past</Text>
+      {!rows ? <Text style={styles.empty}>Loading…</Text>
+        : rows.length === 0 ? <Text style={styles.empty}>Nothing bought or rented yet.</Text>
+        : rows.map((r) => (
+          <Text key={r.id} style={styles.empty}>
+            {r.label} · {r.title} ({r.location}) · {date(r.updated_at)}
+          </Text>
+        ))}
+    </View>
+  );
+}
+
 // Buyer "My Activity" tab (component "Track My Activity"): everything the
 // buyer has sent, read from Supabase, with its current status.
 export default function BuyerActivityScreen({ session, onTabChange }) {
@@ -162,6 +189,7 @@ export default function BuyerActivityScreen({ session, onTabChange }) {
             </View>
           );
         })}
+        <PastSection userId={session.user.id} />
       </ScrollView>
 
       <TabBar tabs={BUYER_TABS} active="activity" onChange={onTabChange} />
