@@ -36,7 +36,8 @@ const COPY = {
 export default function AgentRequestsScreen({ service, scope, revision, onChanged, focus = null, initialKind = null }) {
   const [kind, setKind] = useState(initialKind || 'offers');
   const [only, setOnly] = useState(focus);
-  const [status, setStatus] = useState('all');
+  // Opened from a "to answer" badge: show what waits for an answer, discussion open.
+  const [status, setStatus] = useState(focus != null ? 'pending' : 'all');
   const resource = useAgentResource(() => {
     if (kind === 'applications') return service.loadApplications(scope);
     if (kind === 'viewings') return service.loadViewings(scope);
@@ -63,12 +64,12 @@ export default function AgentRequestsScreen({ service, scope, revision, onChange
     <AgentLoadState resource={resource} empty={copy.empty}>
       {shown?.length === 0 && resource.data?.length ? <AgentMessage>Nothing matches this filter.</AgentMessage> : null}
       {shown?.map((row) => <RequestCard key={kind + (row.offer_id || row.application_id || row.viewing_id)}
-        row={row} kind={kind} copy={copy} service={service} onChanged={onChanged} />)}
+        row={row} kind={kind} copy={copy} service={service} onChanged={onChanged} openDiscussion={focus != null} />)}
     </AgentLoadState>
   </ScrollView>;
 }
 
-function RequestCard({ row, kind, copy, service, onChanged }) {
+function RequestCard({ row, kind, copy, service, onChanged, openDiscussion = false }) {
   const [decision, setDecision] = useState(null);
   const action = useAgentAction(onChanged);
   const pending = kind === 'viewings' ? row.status === 'requested' : row.status === 'pending';
@@ -112,12 +113,12 @@ function RequestCard({ row, kind, copy, service, onChanged }) {
       // Agent allocated: buyer <-> agent, and agent <-> seller to keep the seller informed.
       // No agent: buyer <-> seller directly.
       if (service.role === 'agent') return <>
-        <RequestDiscussion service={service} kind={kind} id={id} channel="buyer" who="buyer" />
-        <RequestDiscussion service={service} kind={kind} id={id} channel="team" who="seller" />
+        <RequestDiscussion service={service} kind={kind} id={id} channel="buyer" who="buyer" defaultOpen={openDiscussion} />
+        <RequestDiscussion service={service} kind={kind} id={id} channel="team" who="seller" defaultOpen={openDiscussion} />
       </>;
       return hasAgent
-        ? <RequestDiscussion service={service} kind={kind} id={id} channel="team" who="agent" />
-        : <RequestDiscussion service={service} kind={kind} id={id} channel="buyer" who="buyer" />;
+        ? <RequestDiscussion service={service} kind={kind} id={id} channel="team" who="agent" defaultOpen={openDiscussion} />
+        : <RequestDiscussion service={service} kind={kind} id={id} channel="buyer" who="buyer" defaultOpen={openDiscussion} />;
     })() : null}
   </AgentCard>;
 }

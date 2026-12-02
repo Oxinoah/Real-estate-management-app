@@ -12,7 +12,7 @@ const FILTERS = ['all', 'draft', 'active', 'under_offer', 'sold', 'rented'];
 
 // Seller "Properties" tab ("My Properties" in the wireframe): the seller's
 // own listings from Supabase, a status filter and the "+ New Property" button.
-export default function SellerPropertyListScreen({ service, revision, onOpen, onCreate }) {
+export default function SellerPropertyListScreen({ service, revision, onOpen, onCreate, onOpenRequests }) {
   const resource = useAgentResource(() => service.loadPortfolio(), [service, revision]);
   const [filter, setFilter] = useState('all');
   const all = resource.data || [];
@@ -51,7 +51,13 @@ export default function SellerPropertyListScreen({ service, revision, onOpen, on
                 <Text style={styles.rowMeta}>{p.location} · {formatPrice(p)}</Text>
                 <View style={styles.rowFooter}>
                   <StatusBadge status={p.status} />
-                  {pending ? <Text style={styles.pending}>{pending} to answer</Text> : null}
+                  {pending ? (
+                    <Pressable onPress={() => (onOpenRequests
+                      ? onOpenRequests(p.property_id, (p.offers || []).some((r) => r.status === 'pending') ? 'offers' : 'applications')
+                      : onOpen(p.property_id))}>
+                      <Text style={styles.pending}>{pending} to answer ›</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               </View>
             </Pressable>

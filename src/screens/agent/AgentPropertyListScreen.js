@@ -20,7 +20,7 @@ const SORTS = [
 // Only the seller allocates an agent: an agent cannot assign themselves.
 // onOpen(id, ids) also passes the ids of the listed properties so the
 // property screen can move to the previous / next one.
-export default function AgentPropertyListScreen({ service, scope, revision, onOpen, onChanged }) {
+export default function AgentPropertyListScreen({ service, scope, revision, onOpen, onChanged, onOpenRequests }) {
   const resource = useAgentResource(() => service.loadPortfolio(scope), [service, scope, revision]);
   const [status, setStatus] = useState('all');
   const [search, setSearch] = useState('');
@@ -106,14 +106,18 @@ export default function AgentPropertyListScreen({ service, scope, revision, onOp
                   <Text style={styles.owner}>{owner}</Text>
                 </View>
                 {work.total ? (
+                  <Pressable onPress={() => (onOpenRequests
+                    ? onOpenRequests(p.property_id, work.offers ? 'offers' : work.applications ? 'applications' : work.viewings ? 'viewings' : 'enquiries')
+                    : onOpen(p.property_id, ids))}>
                   <Text style={styles.work}>
                     {[
                       work.offers && `${work.offers} offer${work.offers > 1 ? 's' : ''}`,
                       work.applications && `${work.applications} application${work.applications > 1 ? 's' : ''}`,
                       work.viewings && `${work.viewings} viewing${work.viewings > 1 ? 's' : ''}`,
                       work.enquiries && `${work.enquiries} question${work.enquiries > 1 ? 's' : ''}`,
-                    ].filter(Boolean).join(' · ')} to answer
+                    ].filter(Boolean).join(' · ')} to answer ›
                   </Text>
+                  </Pressable>
                 ) : null}
               </View>
             </Pressable>

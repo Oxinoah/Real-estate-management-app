@@ -87,6 +87,7 @@ export default function AgentHomeScreen({ session, onLogout }) {
       <AgentPropertyListScreen
         {...common}
         onOpen={(id, ids) => { setNotice(null); setBrowsing(ids); setPropertyId(id); }}
+        onOpenRequests={(id, kind) => changeTab(kind === 'enquiries' ? 'enquiries' : 'requests', id, kind)}
       />
     );
   } else if (tab === 'enquiries') {

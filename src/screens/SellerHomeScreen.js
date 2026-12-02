@@ -31,6 +31,8 @@ export default function SellerHomeScreen({ session, onLogout }) {
   const [form, setForm] = useState(null); // { property, photos } when editing, {} when creating
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState(null);
+  const [focus, setFocus] = useState(null); // property id the Requests tab is filtered on
+  const [focusKind, setFocusKind] = useState(null); // 'offers' | 'applications'
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -45,9 +47,11 @@ export default function SellerHomeScreen({ session, onLogout }) {
     }
   }
 
-  function changeTab(next) {
+  function changeTab(next, focusOn = null, kind = null) {
     setPropertyId(null);
     setNotice(null);
+    setFocus(focusOn);
+    setFocusKind(kind);
     setTab(next);
   }
 
@@ -92,12 +96,12 @@ export default function SellerHomeScreen({ session, onLogout }) {
       />
     );
   } else if (tab === 'requests') {
-    content = <AgentRequestsScreen {...common} />;
+    content = <AgentRequestsScreen {...common} focus={focus} initialKind={focusKind} />;
   } else if (tab === 'enquiries') {
     content = <AgentEnquiriesScreen {...common} />;
   } else {
     content = (
-      <SellerPropertyListScreen {...common} onOpen={setPropertyId} onCreate={() => { setNotice(null); setForm({}); }} />
+      <SellerPropertyListScreen {...common} onOpen={setPropertyId} onOpenRequests={(id, kind) => changeTab('requests', id, kind)} onCreate={() => { setNotice(null); setForm({}); }} />
     );
   }
 

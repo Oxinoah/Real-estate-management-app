@@ -10,8 +10,8 @@ import { dateTime } from '../utils/agent/rules';
 //                    when no agent is allocated (the buyer sees it in My Activity)
 //   channel 'team':  the agent keeps the seller informed (the buyer does not see it)
 // `who` names the other side in the labels. service: sellerService or agentService.
-export default function RequestDiscussion({ service, kind, id, channel = 'buyer', who = 'buyer' }) {
-  const [open, setOpen] = useState(false);
+export default function RequestDiscussion({ service, kind, id, channel = 'buyer', who = 'buyer', defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen);
   const [text, setText] = useState('');
   const [revision, setRevision] = useState(0);
   const messages = useAgentResource(() => (open ? service.loadMessages(kind, id, channel) : Promise.resolve([])),
