@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import Screen from '../components/Screen';
 import TabBar from '../components/TabBar';
+import BuyerProfileScreen from './BuyerProfileScreen';
 import { colors } from '../theme';
 import { supabase } from '../lib/supabase';
 import { createAgentService } from '../services/agent/agentService';
@@ -58,6 +59,13 @@ export default function AgentHomeScreen({ session, onLogout }) {
     setFocus(focusOn);
     setFocusKind(kind);
     setTab(next);
+  }
+
+  if (tab === 'profile') {
+    return (
+      <BuyerProfileScreen session={session} onLogout={onLogout} onTabChange={changeTab}
+        roleLabel="Agent" tabs={AGENT_TABS} />
+    );
   }
 
   const common = { service, scope, revision, onChanged: changed };

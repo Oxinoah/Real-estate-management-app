@@ -83,6 +83,16 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
     const built = buildRow();
     if (!built) return;
     setSending(true);
+    // One pending request per property: wait for the answer or withdraw the old one.
+    if (built[0] === 'offers' || built[0] === 'rental_applications') {
+      const { count } = await supabase.from(built[0]).select('*', { count: 'exact', head: true })
+        .eq('property_id', property.property_id).eq('buyer_id', session.user.id).eq('status', 'pending');
+      if (count > 0) {
+        setSending(false);
+        setNotice('You already have a request in progress on this property. Wait for the answer, or withdraw it in My Activity before sending a new one.');
+        return;
+      }
+    }
     const { error } = await supabase.from(built[0]).insert(built[1]);
     setSending(false);
     if (error) {

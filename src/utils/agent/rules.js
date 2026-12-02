@@ -4,6 +4,7 @@ export const AGENT_TABS = [
   { key: 'enquiries', label: 'Enquiries' },
   { key: 'requests', label: 'Requests' },
   { key: 'stats', label: 'Stats' },
+  { key: 'profile', label: 'Profile' },
 ];
 
 // Content can be edited while the listing is still being prepared or live.

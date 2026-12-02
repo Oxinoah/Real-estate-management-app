@@ -27,16 +27,24 @@ export default function AgentEnquiriesScreen({ service, scope, revision, onChang
 function EnquiryCard({ enquiry, service, onChanged }) {
   const [response, setResponse] = useState(enquiry.response || '');
   const action = useAgentAction(onChanged);
+  // When a seller allocated an agent, only that agent answers the enquiries.
+  const readOnly = service.role === 'seller' && !!enquiry.properties?.agent_id;
   return <AgentCard>
     <Text style={styles.heading}>{enquiry.properties.title}</Text>
     <Text style={styles.muted}>
       {enquiry.buyer?.full_name || 'Buyer'} · {dateTime(enquiry.created_at)} · {enquiry.response?.trim() ? 'Answered' : 'Waiting for a response'}
     </Text>
     <Text style={styles.text}>“{enquiry.message}”</Text>
+    {readOnly ? (
+      <AgentMessage>
+        {enquiry.response?.trim() ? `Answer from the agent: ${enquiry.response}` : 'The agent allocated to this listing answers the enquiries.'}
+      </AgentMessage>
+    ) : <>
     <AgentField label="Your response" multiline value={response} editable={!action.busy} onChangeText={setResponse} />
     <AgentMessage error>{action.error}</AgentMessage>
     <AgentButton title={action.busy ? 'Saving…' : enquiry.response ? 'Update response' : 'Send response'} primary
       disabled={action.busy || !response.trim()}
       onPress={() => action.run(() => service.reply(enquiry, response), 'Response sent.')} />
+    </>}
   </AgentCard>;
 }
