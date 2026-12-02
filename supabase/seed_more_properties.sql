@@ -43,4 +43,4 @@ select c.property_id, pl.url
 from created c
 join samples v on v.title = c.title
 cross join generate_series(0, 2) as j
-join pool pl on pl.i = (v.k + j * 2) % 6;
+join pool pl on pl.i = (v.k + j) % 6;
