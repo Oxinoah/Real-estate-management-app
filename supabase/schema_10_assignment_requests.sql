@@ -3,7 +3,7 @@
 -- (which allocates the agent) or declines. Only the seller allocates an agent.
 create table if not exists public.agent_requests (
   request_id uuid primary key default gen_random_uuid(),
-  property_id uuid not null references public.properties(property_id) on delete cascade,
+  property_id bigint not null references public.properties(property_id) on delete cascade,
   agent_id uuid not null references public.profiles(id) on delete cascade,
   status text not null default 'pending' check (status in ('pending','accepted','declined')),
   created_at timestamptz not null default now()
