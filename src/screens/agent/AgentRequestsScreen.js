@@ -77,6 +77,9 @@ function RequestCard({ row, kind, copy, service, onChanged, openDiscussion = fal
   const available = pending && (kind === 'viewings' || row.properties.status === 'active');
   const yes = kind === 'viewings' ? 'confirmed' : 'accepted';
   const no = kind === 'viewings' ? 'declined' : 'rejected';
+  // When an agent is allocated, the agent decides on offers and applications; the
+  // seller answers the agent through the messages.
+  const agentDecides = kind !== 'viewings' && service.role === 'seller' && !!row.properties.agent_id;
 
   let detail;
   if (kind === 'offers') detail = money(row.amount);
@@ -96,10 +99,12 @@ function RequestCard({ row, kind, copy, service, onChanged, openDiscussion = fal
       {row.buyer?.full_name || 'Buyer'} · {dateTime(row.created_at)} · Status: {row.status}
     </Text>
     {pending && !available ? <AgentMessage>The listing is no longer active, so this request cannot be decided.</AgentMessage> : null}
-    <View style={styles.row}>
+    {agentDecides ? (
+      pending ? <AgentMessage>The agent allocated to this listing decides on offers and applications. Tell the agent what you want through the discussion below.</AgentMessage> : null
+    ) : <View style={styles.row}>
       <AgentButton title={copy.yes} primary disabled={!available || action.busy} onPress={() => setDecision(yes)} />
       <AgentButton title={copy.no} disabled={!available || action.busy} onPress={() => setDecision(no)} />
-    </View>
+    </View>}
     {decision ? <>
       <AgentMessage>Confirm: {decision}? This cannot be undone here.</AgentMessage>
       <AgentButton title={action.busy ? 'Saving…' : 'Confirm'} primary disabled={action.busy}

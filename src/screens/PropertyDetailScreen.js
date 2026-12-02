@@ -96,7 +96,9 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
     const { error } = await supabase.from(built[0]).insert(built[1]);
     setSending(false);
     if (error) {
-      setNotice(`Could not send: ${error.message}`);
+      setNotice(/row-level security/i.test(error.message)
+        ? 'This property is no longer open to requests (it is under offer, sold or rented).'
+        : `Could not send: ${error.message}`);
       return;
     }
     setNotice(SUCCESS[mode]);
@@ -226,11 +228,13 @@ export default function PropertyDetailScreen({ property, session, isFavourite, o
           <Text style={styles.buttonText}>Request viewing</Text>
         </Pressable>
         <Pressable
-          style={[styles.button, styles.buttonFilled]}
+          style={[styles.button, styles.buttonFilled, property.status !== 'active' && { opacity: 0.5 }]}
+          disabled={property.status !== 'active'}
           onPress={() => open(isRent ? 'rental' : 'offer')}
         >
           <Text style={[styles.buttonText, styles.buttonTextFilled]}>
-            {isRent ? 'Apply to rent' : 'Make offer'}
+            {property.status !== 'active' ? (property.status === 'under_offer' ? 'Under offer' : 'Not available')
+              : isRent ? 'Apply to rent' : 'Make offer'}
           </Text>
         </Pressable>
       </View>
