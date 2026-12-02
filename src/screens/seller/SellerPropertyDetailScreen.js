@@ -118,6 +118,12 @@ function AllocateAgent({ service, property, disabled, onChanged }) {
   const agents = useAgentResource(() => (open ? service.loadAgents() : Promise.resolve([])), [service, open]);
   const action = useAgentAction(onChanged);
   const current = property.agent?.full_name;
+  const asks = useAgentResource(() => (current ? Promise.resolve([]) : service.loadAssignmentRequests(property.property_id)),
+    [service, property.property_id, current]);
+  async function answer(request, accept) {
+    await action.run(() => service.decideAssignmentRequest(property, request, accept),
+      accept ? `${request.agent?.full_name} now manages this listing.` : 'Request declined.');
+  }
 
   async function allocate(agent) {
     const done = await action.run(() => service.allocateAgent(property, agent ? agent.id : null),
@@ -132,6 +138,15 @@ function AllocateAgent({ service, property, disabled, onChanged }) {
       <AgentButton title={open ? 'Close' : current ? 'Change agent' : 'Allocate an agent'}
         primary={!current && !open} disabled={action.busy} onPress={() => setOpen(!open)} />
     ) : null}
+    {!current && !disabled ? (asks.data || []).map((r) => (
+      <View key={r.request_id} style={styles.stack}>
+        <Text style={styles.text}>{r.agent?.full_name || 'An agent'} asks to manage this listing.</Text>
+        <View style={styles.row}>
+          <AgentButton title="Accept" primary disabled={action.busy} onPress={() => answer(r, true)} />
+          <AgentButton title="Decline" disabled={action.busy} onPress={() => answer(r, false)} />
+        </View>
+      </View>
+    )) : null}
     {open ? (
       <AgentLoadState resource={agents} empty="There is no agent account yet.">
         {(agents.data || []).map((agent) => (
