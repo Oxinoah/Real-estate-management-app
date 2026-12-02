@@ -94,9 +94,18 @@ function RequestCard({ row, kind, copy, service, onChanged }) {
       <AgentButton title="Cancel" disabled={action.busy} onPress={() => setDecision(null)} />
     </> : null}
     <AgentMessage error>{action.error}</AgentMessage>
-    {kind !== 'viewings' && service.loadMessages ? (
-      <RequestDiscussion service={service} kind={kind}
-        id={kind === 'offers' ? row.offer_id : row.application_id} hasAgent={!!row.properties.agent_id} />
-    ) : null}
+    {kind !== 'viewings' && service.loadMessages ? (() => {
+      const id = kind === 'offers' ? row.offer_id : row.application_id;
+      const hasAgent = !!row.properties.agent_id;
+      // Agent allocated: buyer <-> agent, and agent <-> seller to keep the seller informed.
+      // No agent: buyer <-> seller directly.
+      if (service.role === 'agent') return <>
+        <RequestDiscussion service={service} kind={kind} id={id} channel="buyer" who="buyer" />
+        <RequestDiscussion service={service} kind={kind} id={id} channel="team" who="seller" />
+      </>;
+      return hasAgent
+        ? <RequestDiscussion service={service} kind={kind} id={id} channel="team" who="agent" />
+        : <RequestDiscussion service={service} kind={kind} id={id} channel="buyer" who="buyer" />;
+    })() : null}
   </AgentCard>;
 }

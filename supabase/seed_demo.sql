@@ -76,9 +76,9 @@ where p.status = 'active'
   and not exists (select 1 from public.enquiries e where e.property_id = p.property_id and e.buyer_id = b.id);
 
 -- 6. Start the seller <-> agent discussion on the best offer of each listing --
-insert into public.request_messages (offer_id, sender_id, body)
+insert into public.request_messages (offer_id, sender_id, body, channel)
 select distinct on (o.property_id) o.offer_id, p.agent_id,
-       'This is the best offer so far. Do you want me to accept it or wait for the other buyers?'
+       'This is the best offer so far. Do you want me to accept it or wait for the other buyers?', 'team'
 from public.offers o join public.properties p on p.property_id = o.property_id
 where p.agent_id is not null and o.status = 'pending'
   and not exists (select 1 from public.request_messages m join public.offers x on x.offer_id = m.offer_id

@@ -29,7 +29,9 @@ test('discussion messages are attached to an offer or an application, with the s
   const m = messageFunctions(client, 'seller-1');
   await m.sendMessage('offers', 7, '  Wait for one more offer  ');
   const insert = client.calls.find((c) => c[0] === 'insert')[1];
-  assert.deepEqual(insert, { offer_id: 7, sender_id: 'seller-1', body: 'Wait for one more offer' });
+  assert.deepEqual(insert, { offer_id: 7, sender_id: 'seller-1', body: 'Wait for one more offer', channel: 'buyer' });
+  await m.sendMessage('offers', 7, 'FYI', 'team');
+  assert.equal(client.calls.filter((c) => c[0] === 'insert').pop()[1].channel, 'team');
   await m.loadMessages('applications', 3);
   assert.ok(client.calls.some((c) => c[0] === 'eq' && c[1] === 'application_id' && c[2] === 3));
   await assert.rejects(m.sendMessage('offers', 7, '   '), /Write a message/);

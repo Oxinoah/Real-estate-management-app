@@ -25,7 +25,7 @@ const SECTIONS = [
     key: 'offers',
     title: 'Offers',
     empty: 'You have not made any offers yet.',
-    select: 'offer_id, amount, status, created_at, properties(title, location)',
+    select: 'offer_id, amount, status, created_at, properties(title, location, agent_id)',
     idField: 'offer_id',
     withdrawable: true,
     threadKind: 'offers',
@@ -36,7 +36,7 @@ const SECTIONS = [
     key: 'rental_applications',
     title: 'Rental applications',
     empty: 'You have not applied for any rental yet.',
-    select: 'application_id, move_in_date, notes, status, created_at, properties(title, location)',
+    select: 'application_id, move_in_date, notes, status, created_at, properties(title, location, agent_id)',
     idField: 'application_id',
     withdrawable: true,
     threadKind: 'applications',
@@ -152,7 +152,8 @@ export default function BuyerActivityScreen({ session, onTabChange }) {
                     </View>
                     {s.threadKind && openThread === `${s.key}:${r[s.idField]}` ? (
                       <View style={{ width: '100%' }}>
-                        <OfferThread kind={s.threadKind} id={r[s.idField]} userId={session.user.id} />
+                        <OfferThread kind={s.threadKind} id={r[s.idField]} userId={session.user.id}
+                          who={r.properties?.agent_id ? 'agent' : 'seller'} />
                       </View>
                     ) : null}
                   </View>

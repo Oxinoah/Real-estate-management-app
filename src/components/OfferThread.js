@@ -10,7 +10,7 @@ const time = (v) => new Date(v).toLocaleString('en-GB', { dateStyle: 'short', ti
 // Conversation on one offer. Used by the Buyer, Seller and Agent screens:
 // <OfferThread kind="offers" id={offer.offer_id} userId={session.user.id} />
 // kind: 'offers' or 'applications'. Table request_messages (schema_06_feedback.sql).
-export default function OfferThread({ kind = 'offers', id, userId }) {
+export default function OfferThread({ kind = 'offers', id, userId, who = 'seller' }) {
   const { loadMessages, sendMessage } = messageFunctions(supabase, userId);
   const [messages, setMessages] = useState(null);
   const [text, setText] = useState('');
@@ -18,7 +18,7 @@ export default function OfferThread({ kind = 'offers', id, userId }) {
   const [sending, setSending] = useState(false);
 
   const refresh = () =>
-    loadMessages(kind, id).then(setMessages).catch((e) => setError(e.message));
+    loadMessages(kind, id, 'buyer').then(setMessages).catch((e) => setError(e.message));
 
   useEffect(() => {
     refresh();
@@ -28,7 +28,7 @@ export default function OfferThread({ kind = 'offers', id, userId }) {
     if (!text.trim() || sending) return;
     setSending(true);
     try {
-      await sendMessage(kind, id, text);
+      await sendMessage(kind, id, text, 'buyer');
       setText('');
       setError(null);
       await refresh();
@@ -40,7 +40,7 @@ export default function OfferThread({ kind = 'offers', id, userId }) {
 
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>Discussion with the seller and the agent</Text>
+      <Text style={styles.title}>{`Discussion with the ${who}`}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!messages ? <Text style={styles.muted}>Loading…</Text> : null}
       {messages && messages.length === 0 ? <Text style={styles.muted}>No messages yet.</Text> : null}

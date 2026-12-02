@@ -52,8 +52,8 @@ This folder is the app's `src`. In the full project (GitHub: `Oxinoah/Real-estat
   the database (triggers in `supabase/schema_04_lifecycle.sql`).
 - **Advanced**: organisation of viewings (request, confirm / decline, follow-up).
 - **Teacher feedback**: several accounts per role in the demo data, only the seller allocates an agent
-  to a listing (agents cannot assign themselves), an offer cannot be below 60% of the asking price, and the buyer, the seller and the agent
-  discuss each offer / application (`services/messages.js`, `components/RequestDiscussion.js`).
+  to a listing (agents cannot assign themselves), an offer cannot be below 60% of the asking price, and each offer / application has a discussion:
+  buyer ↔ agent (agent ↔ seller to keep the seller informed), or buyer ↔ seller when no agent is allocated (`services/messages.js`, `components/RequestDiscussion.js`).
 
 ## References used during development
 

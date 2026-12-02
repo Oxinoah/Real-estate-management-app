@@ -5,31 +5,29 @@ import { useAgentAction, useAgentResource } from '../hooks/agent/useAgentResourc
 import { colors } from '../theme';
 import { dateTime } from '../utils/agent/rules';
 
-// Discussion about one offer or rental application (teacher feedback), shared
-// by the buyer, the seller and the agent of the listing. Shown on the cards of
-// the Requests tab (the buyer sees it in My Activity). service: sellerService
-// or agentService.
-export default function RequestDiscussion({ service, kind, id, hasAgent }) {
+// Discussion about one offer or rental application (teacher feedback).
+//   channel 'buyer': the buyer talks to the agent, or directly to the seller
+//                    when no agent is allocated (the buyer sees it in My Activity)
+//   channel 'team':  the agent keeps the seller informed (the buyer does not see it)
+// `who` names the other side in the labels. service: sellerService or agentService.
+export default function RequestDiscussion({ service, kind, id, channel = 'buyer', who = 'buyer' }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [revision, setRevision] = useState(0);
-  const messages = useAgentResource(() => (open ? service.loadMessages(kind, id) : Promise.resolve([])),
-    [service, kind, id, open, revision]);
+  const messages = useAgentResource(() => (open ? service.loadMessages(kind, id, channel) : Promise.resolve([])),
+    [service, kind, id, channel, open, revision]);
   const action = useAgentAction(() => setRevision((r) => r + 1));
     const count = open && messages.data ? ` (${messages.data.length})` : '';
 
   async function send() {
-    if (await action.run(() => service.sendMessage(kind, id, text), null)) setText('');
+    if (await action.run(() => service.sendMessage(kind, id, text, channel), null)) setText('');
   }
 
   return <View style={local.box}>
-    <AgentButton title={`${open ? 'Hide' : 'Open'} discussion${count}`}
+    <AgentButton title={`${open ? 'Hide' : 'Open'} discussion with the ${who}${count}`}
       onPress={() => setOpen(!open)} />
     {open ? <View style={ui.stack}>
-      {service.role === 'seller' && !hasAgent ? (
-        <AgentMessage>No agent is allocated to this listing yet: allocate one from the property screen.</AgentMessage>
-      ) : null}
-      <AgentLoadState resource={messages} empty="No message yet. The buyer, the seller and the agent can all write here.">
+      <AgentLoadState resource={messages} empty={`No message yet. Write to the ${who}.`}>
         {(messages.data || []).map((m) => {
           const mine = m.sender_id === (service.sellerId || service.agentId);
           return <View key={m.message_id} style={[local.bubble, mine ? local.mine : local.theirs]}>
@@ -40,8 +38,8 @@ export default function RequestDiscussion({ service, kind, id, hasAgent }) {
           </View>;
         })}
       </AgentLoadState>
-      <AgentField label="Your message" value={text} onChangeText={setText} multiline
-        placeholder="e.g. Can the buyer improve the offer?" />
+      <AgentField label={`Your message to the ${who}`} value={text} onChangeText={setText} multiline
+        placeholder={who === 'buyer' ? 'e.g. Can you improve your offer?' : who === 'agent' ? 'e.g. Please accept the best offer.' : 'e.g. Best offer so far: I recommend accepting it.'} />
       <AgentButton title={action.busy ? 'Sending…' : 'Send'} primary disabled={action.busy || !text.trim()} onPress={send} />
       <AgentMessage error>{action.error}</AgentMessage>
     </View> : null}

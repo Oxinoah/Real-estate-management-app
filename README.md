@@ -15,8 +15,9 @@ Three roles: **Buyer**, **Seller** and **Agent**.
    3. `supabase/schema_03_accept_rental.sql` — accepting a rental application
    4. `supabase/schema_04_lifecycle.sql` — listing lifecycle rules enforced by the database
    5. `supabase/schema_05_withdraw.sql` — a buyer can withdraw a pending offer / application
-   6. `supabase/schema_06_feedback.sql` — offers ≥ 60% of the price, only the seller allocates an agent, buyer ↔ seller ↔ agent discussion
-   7. optional sample data: `supabase/seed_properties.sql`, then `supabase/seed_images.sql`
+   6. `supabase/schema_06_feedback.sql` — offers ≥ 60% of the price, only the seller allocates an agent, discussion on offers
+   7. `supabase/schema_07_message_channels.sql` — who talks to whom: buyer ↔ agent (or buyer ↔ seller when no agent), agent ↔ seller
+   8. optional sample data: `supabase/seed_properties.sql`, then `supabase/seed_images.sql`
    8. demo with several accounts per role: create them with **Sign up** (e.g. 3 Buyers, 2 Sellers,
       2 Agents), then run `supabase/seed_demo.sql` (listings for every seller, agents allocated,
       competing offers, applications, questions, a first seller ↔ agent message)
@@ -46,9 +47,10 @@ e-mail first, then log in. The session is kept on the phone, so the app reopens 
   (with how many listings each agent already manages), change or remove it.
 - **An offer cannot be below 60% of the price**: checked in the Buyer's offer form and by the
   database (trigger in `schema_06_feedback.sql`).
-- **Buyer ↔ seller ↔ agent communication on offers**: each offer / rental application has a
-  discussion visible to the buyer (My Activity), the seller and the agent (Requests tab) — table
-  `request_messages`.
+- **Communication on offers** (table `request_messages`): with an allocated agent the buyer talks to
+  the agent and the agent keeps the seller informed in a separate seller ↔ agent discussion; with no
+  agent the buyer talks directly to the seller. Buyer: My Activity > Messages; seller and agent:
+  Requests tab.
 - **Only the seller allocates an agent**: an agent cannot assign themselves and only manages the
   listings a seller allocated to them (database rule in `schema_06_feedback.sql`).
 
