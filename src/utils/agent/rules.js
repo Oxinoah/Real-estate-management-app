@@ -177,3 +177,22 @@ export const MIN_OFFER_RATIO = 0.6; // prof: an offer cannot be below 60% of the
 export function minimumOffer(price) {
   return Math.ceil(Number(price) * MIN_OFFER_RATIO);
 }
+
+// Requests tab filter by status. Offers / applications are pending, accepted or
+// rejected; viewings are requested, confirmed or declined (same three groups).
+export const REQUEST_STATUS_FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'pending', label: 'Pending' },
+  { key: 'accepted', label: 'Accepted' },
+  { key: 'rejected', label: 'Rejected' },
+];
+
+const STATUS_GROUP = {
+  pending: 'pending', requested: 'pending',
+  accepted: 'accepted', confirmed: 'accepted',
+  rejected: 'rejected', declined: 'rejected',
+};
+
+export function matchesRequestStatus(row, filter) {
+  return filter === 'all' || STATUS_GROUP[row.status] === filter;
+}

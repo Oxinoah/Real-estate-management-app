@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterPortfolio, neighbours, pendingWork, portfolioSummary } from '../../src/utils/agent/rules.js';
+import { matchesRequestStatus, filterPortfolio, neighbours, pendingWork, portfolioSummary } from '../../src/utils/agent/rules.js';
 
 const flat = {
   property_id: 1, title: 'Canal flat', location: 'London W9', status: 'active', seller: { full_name: 'Sam' },
@@ -69,4 +69,12 @@ test("an agent has no way to assign themselves a listing (only the seller alloca
   const service = createAgentService(fakeClient({ data: [], error: null }), 'a');
   assert.equal(service.assign, undefined);
   assert.equal(service.assignMany, undefined);
+});
+
+test('requests can be filtered by status (offers, applications and viewings)', () => {
+  const rows = [{ status: 'pending' }, { status: 'requested' }, { status: 'accepted' }, { status: 'confirmed' }, { status: 'rejected' }, { status: 'declined' }];
+  assert.equal(rows.filter((r) => matchesRequestStatus(r, 'all')).length, 6);
+  assert.equal(rows.filter((r) => matchesRequestStatus(r, 'pending')).length, 2);
+  assert.equal(rows.filter((r) => matchesRequestStatus(r, 'accepted')).length, 2);
+  assert.equal(rows.filter((r) => matchesRequestStatus(r, 'rejected')).length, 2);
 });

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { AgentButton, AgentCard, AgentLoadState, AgentMessage, PropertyFilter, styles } from '../../components/agent/AgentUI';
 import { useAgentAction, useAgentResource } from '../../hooks/agent/useAgentResource';
-import { dateTime, money } from '../../utils/agent/rules';
+import { dateTime, money, matchesRequestStatus, REQUEST_STATUS_FILTERS } from '../../utils/agent/rules';
 import RequestDiscussion from '../../components/RequestDiscussion';
 
 const KINDS = [
@@ -36,20 +36,32 @@ const COPY = {
 export default function AgentRequestsScreen({ service, scope, revision, onChanged, focus = null, initialKind = null }) {
   const [kind, setKind] = useState(initialKind || 'offers');
   const [only, setOnly] = useState(focus);
+  const [status, setStatus] = useState('all');
   const resource = useAgentResource(() => {
     if (kind === 'applications') return service.loadApplications(scope);
     if (kind === 'viewings') return service.loadViewings(scope);
     return service.loadOffers(scope);
   }, [service, scope, revision, kind]);
   const copy = COPY[kind];
-  const shown = resource.data?.filter((row) => only == null || row.property_id === only);
+  const shown = resource.data?.filter((row) => (only == null || row.property_id === only) && matchesRequestStatus(row, status));
   return <ScrollView contentContainerStyle={styles.body}>
     <View style={styles.row}>{KINDS.map((k) => <AgentButton key={k.key} title={k.label}
       primary={kind === k.key} onPress={() => setKind(k.key)} />)}</View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+      <View style={styles.row}>
+        {REQUEST_STATUS_FILTERS.map((f) => {
+          const count = (resource.data || []).filter((row) => matchesRequestStatus(row, f.key)).length;
+          return <Pressable key={f.key} onPress={() => setStatus(f.key)}
+            style={[styles.filterChip, status === f.key && styles.filterChipOn]}>
+            <Text style={[styles.filterText, status === f.key && styles.filterTextOn]}>{f.label} ({count})</Text>
+          </Pressable>;
+        })}
+      </View>
+    </ScrollView>
     <PropertyFilter rows={resource.data} value={only} onChange={setOnly} />
     <AgentMessage>{copy.hint}</AgentMessage>
     <AgentLoadState resource={resource} empty={copy.empty}>
-      {shown?.length === 0 && resource.data?.length ? <AgentMessage>{copy.empty.replace('.', ' on this property.')}</AgentMessage> : null}
+      {shown?.length === 0 && resource.data?.length ? <AgentMessage>Nothing matches this filter.</AgentMessage> : null}
       {shown?.map((row) => <RequestCard key={kind + (row.offer_id || row.application_id || row.viewing_id)}
         row={row} kind={kind} copy={copy} service={service} onChanged={onChanged} />)}
     </AgentLoadState>
